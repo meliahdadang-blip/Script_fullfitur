@@ -1,4 +1,4 @@
--- [[ MOTION CORE HDRX V3 — FULL EDITION + KEY VIP EXACT MATCH + HANGUS & KICK + GITHUB RAW MAPS ]] --
+-- [[ MOTION CORE HDRX V3 — FULL EDITION + KEY VIP EXACT MATCH + HANGUS & KICK ]] --
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
@@ -17,16 +17,6 @@ local ONE_DAY_SECONDS = 86400
 local WIB_OFFSET_SECONDS = 7 * 3600
 local FOLDER_NAME = "MotionCoreHDRX"
 local BIND_STORE_FILE = "MotionCoreHDRX_" .. SCRIPT_TIER .. "_KeyBind.json"
-
--- ======================================================================
--- DAFTAR MAP JSON DI GITHUB (PAKAI LINK RAW DARI FILE .JSON DI REPO/RILIS)
--- Contoh:
--- ["Mount Ragnar"] = "https://raw.githubusercontent.com/meliahdadang-blip/Skrip-proyek/main/ragnar.json",
--- ======================================================================
-local GITHUB_RAW_MAPS = {
-	-- ["Nama Map 1"] = "https://raw.githubusercontent.com/USERNAME/REPO/main/map1.json",
-	-- ["Nama Map 2"] = "https://raw.githubusercontent.com/USERNAME/REPO/main/map2.json",
-}
 
 -- Harus sama persis dengan TIER_SECRETS["VIP"] di Key Generator
 local VIP_TIER_SPEC = {
@@ -83,7 +73,7 @@ local function makeDraggable(frame, handle)
 	end)
 
 	handle.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch then
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 			dragInput = input
 		end
 	end)
@@ -93,42 +83,6 @@ local function makeDraggable(frame, handle)
 			update(input)
 		end
 	end)
-end
-
-local function toRawGitHubUrl(url)
-	if type(url) ~= "string" then return "" end
-	local trimmed = url:match("^%s*(.-)%s*$") or ""
-	if trimmed:find("github%.com") and trimmed:find("/blob/") then
-		trimmed = trimmed:gsub("https://github%.com/", "https://raw.githubusercontent.com/"):gsub("/blob/", "/")
-	end
-	return trimmed
-end
-
-local function httpGetRawSafe(url)
-	local rawUrl = toRawGitHubUrl(url)
-	if rawUrl == "" then
-		return false, "Link Raw GitHub kosong."
-	end
-
-	local okGet, resGet = pcall(function()
-		return game:HttpGet(rawUrl)
-	end)
-	if okGet and type(resGet) == "string" and #resGet > 0 then
-		return true, resGet
-	end
-
-	local req = (syn and syn.request) or (http and http.request) or http_request or request
-	if type(req) == "function" then
-		local okReq, resReq = pcall(req, {
-			Url = rawUrl,
-			Method = "GET",
-		})
-		if okReq and type(resReq) == "table" and type(resReq.Body) == "string" and #resReq.Body > 0 then
-			return true, resReq.Body
-		end
-	end
-
-	return false, "Gagal mengambil file Raw dari GitHub."
 end
 
 ------------------------------------------------------------------------
@@ -517,12 +471,33 @@ local function showKeyInputGate(onSuccess)
 end
 
 ------------------------------------------------------------------------
--- 2. SCRIPT UTAMA MOTION CORE HDRX V3 (LOAD KLIK + GITHUB RAW + COUNTDOWN + KICK)
+-- 2. SCRIPT UTAMA MOTION CORE HDRX V3 (LOAD KLIK + COUNTDOWN + KICK)
 ------------------------------------------------------------------------
 local function startMotionCoreV3()
 	if makefolder and isfolder and not isfolder(FOLDER_NAME) then
 		pcall(makefolder, FOLDER_NAME)
 	end
+
+	local indexRawUrl = "https://raw.githubusercontent.com/meliahdadang-blip/Project-script/refs/heads/main/maps_vip.json"
+	local releaseBaseUrl = "https://github.com/meliahdadang-blip/Project-script/releases/download/V1.0-maps/"
+
+	local fallbackMaps = {
+		{ label = "Abysalv2", file = "abysalv2.json" },
+		{ label = "Amarta", file = "amarta.json" },
+		{ label = "Archadium", file = "archadium.json" },
+		{ label = "Archernar Obstacle", file = "ARCHERNAR.OBSTACLE.json" },
+		{ label = "Asbung", file = "asbung.json" },
+		{ label = "Asco", file = "asco.json" },
+		{ label = "Astrael", file = "astrael.json" },
+		{ label = "Astronex", file = "astronex.json" },
+		{ label = "Atreus", file = "atreus.json" },
+		{ label = "Bloodblue", file = "bloodblue.json" },
+		{ label = "Zoreni Obstacle", file = "ZORENI.OBSTACLE.json" },
+	}
+
+	local rawJsonCache = {}
+	local isFetchingMap = false
+	local isRefreshingList = false
 
 	local character = player.Character or player.CharacterAdded:Wait()
 	local rootPart = character:WaitForChild("HumanoidRootPart")
@@ -562,7 +537,6 @@ local function startMotionCoreV3()
 	local renderConn
 	local recordLoopConn
 	local replayAnimTracks = {}
-	local rawMapRegistry = {}
 
 	local function getRemainingSeconds()
 		if type(activeExpiresAt) ~= "number" then return 0 end
@@ -1061,7 +1035,7 @@ local function startMotionCoreV3()
 	end
 
 	local tabRecordPage = createScrollTab(270)
-	local tabFilesPage  = createScrollTab(365)
+	local tabFilesPage  = createScrollTab(395)
 	local tabConfigPage = createScrollTab(210)
 
 	tabRecordPage.Visible = true
@@ -1110,7 +1084,7 @@ local function startMotionCoreV3()
 	local btnLoop          = createContentBtn(tabRecordPage, "LOOP: [OFF]", Color3.fromRGB(60, 60, 75), 194, 130, 125)
 	local btnTeleportStart = createContentBtn(tabRecordPage, "TELEPORT TITIK AWAL", Color3.fromRGB(67, 137, 238), 225, 5, 250)
 
-	-- TAB 2: SAVE & LOAD (DENGAN LIST FILE KLIK TANPA KETIK + GITHUB RAW)
+	-- TAB 2: SAVE & LOAD (SEARCH INPUT + LIST MAP/FILE + SLOT + SAVE/SHARE/IMPORT)
 	local slotLabel = Instance.new("TextLabel")
 	slotLabel.Size = UDim2.new(0, 250, 0, 18)
 	slotLabel.Position = UDim2.new(0, 5, 0, 5)
@@ -1122,13 +1096,33 @@ local function startMotionCoreV3()
 	slotLabel.TextXAlignment = Enum.TextXAlignment.Left
 	slotLabel.Parent = tabFilesPage
 
-	local btnAddSlot  = createContentBtn(tabFilesPage, "TAMBAH SLOT", Color3.fromRGB(67, 97, 238), 26, 5, 120)
-	local btnNextSlot = createContentBtn(tabFilesPage, "GANTI SLOT", Color3.fromRGB(72, 149, 239), 26, 130, 125)
-	local btnDelSlot  = createContentBtn(tabFilesPage, "HAPUS SLOT", Color3.fromRGB(217, 4, 41), 57, 5, 250)
+	local btnAddSlot  = createContentBtn(tabFilesPage, "TAMBAH SLOT", Color3.fromRGB(67, 97, 238), 25, 5, 120)
+	local btnNextSlot = createContentBtn(tabFilesPage, "GANTI SLOT", Color3.fromRGB(72, 149, 239), 25, 130, 125)
+	local btnDelSlot  = createContentBtn(tabFilesPage, "HAPUS SLOT", Color3.fromRGB(217, 4, 41), 54, 5, 250, 22)
+
+	local searchBox = Instance.new("TextBox")
+	searchBox.Size = UDim2.new(0, 250, 0, 22)
+	searchBox.Position = UDim2.new(0, 5, 0, 80)
+	searchBox.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+	searchBox.PlaceholderText = "🔍 Cari nama map / file..."
+	searchBox.Text = ""
+	searchBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+	searchBox.PlaceholderColor3 = Color3.fromRGB(140, 140, 160)
+	searchBox.Font = Enum.Font.Gotham
+	searchBox.TextSize = 9
+	searchBox.ClearTextOnFocus = false
+	searchBox.BorderSizePixel = 0
+	searchBox.Parent = tabFilesPage
+	Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 5)
+
+	local searchPad = Instance.new("UIPadding")
+	searchPad.PaddingLeft = UDim.new(0, 8)
+	searchPad.PaddingRight = UDim.new(0, 8)
+	searchPad.Parent = searchBox
 
 	local fileListFrame = Instance.new("ScrollingFrame")
-	fileListFrame.Size = UDim2.new(0, 250, 0, 76)
-	fileListFrame.Position = UDim2.new(0, 5, 0, 88)
+	fileListFrame.Size = UDim2.new(0, 250, 0, 74)
+	fileListFrame.Position = UDim2.new(0, 5, 0, 106)
 	fileListFrame.BackgroundColor3 = Color3.fromRGB(24, 24, 32)
 	fileListFrame.BorderSizePixel = 0
 	fileListFrame.CanvasSize = UDim2.new(1, 0, 0, 0)
@@ -1150,14 +1144,44 @@ local function startMotionCoreV3()
 	fileListPad.PaddingRight = UDim.new(0, 3)
 	fileListPad.Parent = fileListFrame
 
-	local btnRefreshFiles = createContentBtn(tabFilesPage, "REFRESH FILE LIST", Color3.fromRGB(58, 12, 163), 167, 5, 250, 20)
+	local fileEntries = {}
+	local noMatchLbl = Instance.new("TextLabel")
+	noMatchLbl.Size = UDim2.new(1, 0, 0, 22)
+	noMatchLbl.BackgroundTransparency = 1
+	noMatchLbl.Text = "Map / file tidak ditemukan."
+	noMatchLbl.TextColor3 = Color3.fromRGB(165, 165, 175)
+	noMatchLbl.Font = Enum.Font.Gotham
+	noMatchLbl.TextSize = 8
+	noMatchLbl.Visible = false
+	noMatchLbl.Parent = fileListFrame
+
+	local function applySearchFilter()
+		local query = string.lower(searchBox.Text or ""):match("^%s*(.-)%s*$") or ""
+		local visibleCount = 0
+
+		for _, entry in ipairs(fileEntries) do
+			if entry.button and entry.button.Parent then
+				local matched = (query == "") or (string.find(string.lower(entry.name), query, 1, true) ~= nil)
+				entry.button.Visible = matched
+				if matched then
+					visibleCount = visibleCount + 1
+				end
+			end
+		end
+
+		noMatchLbl.Visible = (#fileEntries > 0 and visibleCount == 0)
+	end
+
+	searchBox:GetPropertyChangedSignal("Text"):Connect(applySearchFilter)
+
+	local btnRefreshFiles = createContentBtn(tabFilesPage, "REFRESH FILE LIST", Color3.fromRGB(58, 12, 163), 184, 5, 250, 20)
 
 	local inputBox = Instance.new("TextBox")
 	inputBox.Size = UDim2.new(0, 250, 0, 26)
-	inputBox.Position = UDim2.new(0, 5, 0, 191)
+	inputBox.Position = UDim2.new(0, 5, 0, 208)
 	inputBox.BackgroundColor3 = Color3.fromRGB(32, 32, 42)
 	inputBox.TextColor3 = Color3.fromRGB(255, 255, 255)
-	inputBox.PlaceholderText = "Nama File / Link Raw GitHub / Kode Share..."
+	inputBox.PlaceholderText = "Nama File (Save/Manual) / Kode Share..."
 	inputBox.Text = ""
 	inputBox.Font = Enum.Font.Gotham
 	inputBox.TextSize = 9
@@ -1165,16 +1189,16 @@ local function startMotionCoreV3()
 	inputBox.Parent = tabFilesPage
 	Instance.new("UICorner", inputBox).CornerRadius = UDim.new(0, 5)
 
-	local btnSaveFile = createContentBtn(tabFilesPage, "SIMPAN FILE JSON", Color3.fromRGB(56, 102, 65), 222, 5, 120)
-	local btnLoadFile = createContentBtn(tabFilesPage, "MUAT FILE JSON", Color3.fromRGB(112, 224, 0), 222, 130, 125)
-	local btnShare    = createContentBtn(tabFilesPage, "SALIN SHARE CODE", Color3.fromRGB(247, 127, 0), 253, 5, 120)
-	local btnImport   = createContentBtn(tabFilesPage, "IMPORT DARI KODE", Color3.fromRGB(157, 78, 221), 253, 130, 125)
+	local btnSaveFile = createContentBtn(tabFilesPage, "SIMPAN FILE JSON", Color3.fromRGB(56, 102, 65), 239, 5, 120)
+	local btnLoadFile = createContentBtn(tabFilesPage, "MUAT FILE JSON", Color3.fromRGB(112, 224, 0), 239, 130, 125)
+	local btnShare    = createContentBtn(tabFilesPage, "SALIN SHARE CODE", Color3.fromRGB(247, 127, 0), 270, 5, 120)
+	local btnImport   = createContentBtn(tabFilesPage, "IMPORT DARI KODE", Color3.fromRGB(157, 78, 221), 270, 130, 125)
 
 	infoLabel = Instance.new("TextLabel")
-	infoLabel.Size = UDim2.new(0, 250, 0, 38)
-	infoLabel.Position = UDim2.new(0, 5, 0, 284)
+	infoLabel.Size = UDim2.new(0, 250, 0, 42)
+	infoLabel.Position = UDim2.new(0, 5, 0, 301)
 	infoLabel.BackgroundTransparency = 1
-	infoLabel.Text = "Klik map GitHub / file lokal di atas untuk load"
+	infoLabel.Text = "Cari / klik map atau file di atas untuk load"
 	infoLabel.TextColor3 = Color3.fromRGB(0, 255, 127)
 	infoLabel.Font = Enum.Font.Gotham
 	infoLabel.TextSize = 8
@@ -1227,32 +1251,57 @@ local function startMotionCoreV3()
 		slotLabel.Text = "SLOT AKTIF: " .. activeSlotIndex .. " / " .. #recordingSlots .. " TOTAL"
 	end
 
+	local function safeState(val)
+		if type(val) == "number" then
+			local ok, enumVal = pcall(function() return Enum.HumanoidStateType:FromValue(val) end)
+			if ok and enumVal then return enumVal end
+		end
+		return Enum.HumanoidStateType.Running
+	end
+
 	local function loadDecodedSlotsIntoSession(decoded, statusText)
 		if type(decoded) ~= "table" then return false end
 		recordingSlots = {}
 		clearVisualRoute()
-		for _, sData in ipairs(decoded) do
+
+		local normalizedList = decoded
+		if decoded[1] and type(decoded[1]) == "table" and decoded[1].Position then
+			normalizedList = { decoded }
+		end
+
+		for _, sData in ipairs(normalizedList) do
 			if type(sData) == "table" then
 				local newSlot = {}
 				for _, item in ipairs(sData) do
-					if type(item) == "table" and item.CFrame and item.Position and item.RawVelocity then
+					if type(item) == "table" and item.Position and #item.Position >= 3 then
+						local pos = Vector3.new(item.Position[1], item.Position[2], item.Position[3])
+						local vel = (type(item.RawVelocity) == "table" and #item.RawVelocity >= 3)
+							and Vector3.new(item.RawVelocity[1], item.RawVelocity[2], item.RawVelocity[3])
+							or Vector3.zero
+						local cf = (type(item.CFrame) == "table" and #item.CFrame >= 12)
+							and CFrame.new(unpack(item.CFrame))
+							or CFrame.new(pos)
 						table.insert(newSlot, {
-							CFrame = CFrame.new(unpack(item.CFrame)),
-							Position = Vector3.new(item.Position[1], item.Position[2], item.Position[3]),
-							RawVelocity = Vector3.new(item.RawVelocity[1], item.RawVelocity[2], item.RawVelocity[3]),
-							CurrentState = Enum.HumanoidStateType:FromValue(item.CurrentState),
+							CFrame = cf,
+							Position = pos,
+							RawVelocity = vel,
+							CurrentState = safeState(item.CurrentState),
 							IsObstacle = item.IsObstacle and true or false,
 							ObstaclePos = item.ObstaclePos,
 							Animations = type(item.Animations) == "table" and item.Animations or {},
 						})
 					end
 				end
-				table.insert(recordingSlots, newSlot)
+				if #newSlot > 0 then
+					table.insert(recordingSlots, newSlot)
+				end
 			end
 		end
+
 		if #recordingSlots == 0 then
-			table.insert(recordingSlots, {})
+			return false
 		end
+
 		activeSlotIndex = 1
 		recordedData = recordingSlots[1] or {}
 		if #recordedData > 0 then
@@ -1266,44 +1315,136 @@ local function startMotionCoreV3()
 		return true
 	end
 
-	local function loadJsonStringIntoSession(rawJson, dispName)
-		if type(rawJson) ~= "string" or rawJson == "" then
-			if infoLabel then
-				infoLabel.Text = "Data JSON kosong!"
-				infoLabel.TextColor3 = Color3.fromRGB(255, 75, 75)
-			end
-			return false
-		end
+	local function parseJSONString(rawStr, dispName)
+		local cleaned = tostring(rawStr or ""):gsub("^\239\187\191", "")
 		local okDec, decoded = pcall(function()
-			return HttpService:JSONDecode(rawJson)
+			return HttpService:JSONDecode(cleaned)
 		end)
-		if okDec and loadDecodedSlotsIntoSession(decoded, "Loaded: [" .. tostring(dispName) .. "]") then
+		if okDec and loadDecodedSlotsIntoSession(decoded, "Loaded: [" .. tostring(dispName) .. "] (" .. #recordedData .. " Frame)") then
 			return true
-		end
-		if infoLabel then
-			infoLabel.Text = "Format JSON tidak valid!"
-			infoLabel.TextColor3 = Color3.fromRGB(255, 75, 75)
 		end
 		return false
 	end
 
-	local function loadGitHubRawMap(rawUrl, dispName)
-		if enforceTrialOrKick() then return end
-		if infoLabel then
-			infoLabel.Text = "Mengambil dari GitHub: " .. tostring(dispName) .. "..."
-			infoLabel.TextColor3 = Color3.fromRGB(255, 183, 3)
-		end
-		task.spawn(function()
-			local ok, body = httpGetRawSafe(rawUrl)
-			if not ok then
-				if infoLabel then
-					infoLabel.Text = tostring(body)
-					infoLabel.TextColor3 = Color3.fromRGB(255, 75, 75)
-				end
-				return
-			end
-			loadJsonStringIntoSession(body, tostring(dispName) .. " [GitHub]")
+	local function encodeSpaces(str)
+		return (str:gsub(" ", "%%20"))
+	end
+
+	local function formatLabelFromFile(fileName)
+		local base = fileName:gsub("%.json$", ""):gsub("[._-]+", " "):gsub("^%s*(.-)%s*$", "%1")
+		local formatted = base:gsub("(%a)([%w']*)", function(f, r)
+			return string.upper(f) .. string.lower(r)
 		end)
+		return (formatted ~= "" and formatted) or fileName
+	end
+
+	local function httpGetSafe(url)
+		local ok, res = pcall(function()
+			return game:HttpGet(url, true)
+		end)
+		if ok and type(res) == "string" and #res > 0 then
+			return true, res
+		end
+		local ok2, res2 = pcall(function()
+			return game:HttpGet(url)
+		end)
+		if ok2 and type(res2) == "string" and #res2 > 0 then
+			return true, res2
+		end
+		return false, tostring(res2 or res or "HttpGet gagal")
+	end
+
+	local function fetchReleaseAssetList()
+		local cacheBustUrl = indexRawUrl .. "?t=" .. tostring(os.time())
+		local ok, rawIndex = httpGetSafe(cacheBustUrl)
+		if not ok then
+			ok, rawIndex = httpGetSafe(indexRawUrl)
+		end
+
+		if not ok then
+			local fallbackCopy = {}
+			for _, item in ipairs(fallbackMaps) do
+				table.insert(fallbackCopy, {
+					label = item.label,
+					file = item.file,
+					url = releaseBaseUrl .. encodeSpaces(item.file),
+				})
+			end
+			return fallbackCopy, false, "Gagal ambil maps_vip.json: " .. tostring(rawIndex)
+		end
+
+		rawIndex = rawIndex:gsub("^\239\187\191", "")
+		local decOk, decoded = pcall(function()
+			return HttpService:JSONDecode(rawIndex)
+		end)
+
+		if not decOk or type(decoded) ~= "table" then
+			local fallbackCopy = {}
+			for _, item in ipairs(fallbackMaps) do
+				table.insert(fallbackCopy, {
+					label = item.label,
+					file = item.file,
+					url = releaseBaseUrl .. encodeSpaces(item.file),
+				})
+			end
+			return fallbackCopy, false, "JSON maps_vip.json tidak valid"
+		end
+
+		local found = {}
+		local seen = {}
+		for _, entry in ipairs(decoded) do
+			local fileName = type(entry) == "table" and entry.file or entry
+			if type(fileName) == "string" then
+				fileName = fileName:match("^%s*(.-)%s*$")
+				if fileName ~= "" and not fileName:match("%.json$") then
+					fileName = fileName .. ".json"
+				end
+				if fileName ~= "" and not seen[fileName] then
+					seen[fileName] = true
+					local label = (type(entry) == "table" and type(entry.label) == "string" and entry.label ~= "")
+						and entry.label
+						or formatLabelFromFile(fileName)
+					table.insert(found, {
+						label = label,
+						file = fileName,
+						url = releaseBaseUrl .. encodeSpaces(fileName),
+					})
+				end
+			end
+		end
+
+		table.sort(found, function(a, b)
+			return string.lower(a.label) < string.lower(b.label)
+		end)
+
+		if #found == 0 then
+			local fallbackCopy = {}
+			for _, item in ipairs(fallbackMaps) do
+				table.insert(fallbackCopy, {
+					label = item.label,
+					file = item.file,
+					url = releaseBaseUrl .. encodeSpaces(item.file),
+				})
+			end
+			return fallbackCopy, false, "maps_vip.json kosong"
+		end
+
+		return found, true, "OK"
+	end
+
+	local function fetchReleaseJson(mapInfo)
+		local key = mapInfo.file
+		if rawJsonCache[key] then
+			return true, rawJsonCache[key]
+		end
+		local url = mapInfo.url or (releaseBaseUrl .. encodeSpaces(key))
+		local ok, body = httpGetSafe(url)
+		if not ok then
+			return false, "Gagal ambil JSON (" .. tostring(body) .. ")"
+		end
+		body = body:gsub("^\239\187\191", "")
+		rawJsonCache[key] = body
+		return true, body
 	end
 
 	local function loadFileByPath(filePath, dispName)
@@ -1323,67 +1464,84 @@ local function startMotionCoreV3()
 			end
 			return
 		end
-		if loadJsonStringIntoSession(content, tostring(dispName)) then
+		if parseJSONString(content, dispName) then
 			inputBox.Text = tostring(dispName)
+		elseif infoLabel then
+			infoLabel.Text = "Format JSON tidak valid!"
+			infoLabel.TextColor3 = Color3.fromRGB(255, 75, 75)
 		end
 	end
 
-	local function refreshFileListUI()
+	local function renderMapButtons(mapList)
+		fileEntries = {}
+		noMatchLbl.Visible = false
 		for _, child in ipairs(fileListFrame:GetChildren()) do
-			if child:IsA("TextButton") or child:IsA("TextLabel") then
+			if child:IsA("TextButton") or (child:IsA("TextLabel") and child ~= noMatchLbl) then
 				child:Destroy()
 			end
 		end
 
-		rawMapRegistry = {}
-		local ghNames = {}
-		if type(GITHUB_RAW_MAPS) == "table" then
-			for mapName, rawUrl in pairs(GITHUB_RAW_MAPS) do
-				if type(mapName) == "string" and type(rawUrl) == "string" and rawUrl ~= "" then
-					rawMapRegistry[mapName] = rawUrl
-					table.insert(ghNames, mapName)
+		for _, mapInfo in ipairs(mapList) do
+			local disp = mapInfo.label
+			local fb = Instance.new("TextButton")
+			fb.Size = UDim2.new(1, 0, 0, 22)
+			fb.BackgroundColor3 = Color3.fromRGB(38, 38, 50)
+			fb.Text = "🌐 " .. disp
+			fb.TextColor3 = Color3.fromRGB(220, 220, 220)
+			fb.Font = Enum.Font.Gotham
+			fb.TextSize = 8
+			fb.TextXAlignment = Enum.TextXAlignment.Left
+			fb.Parent = fileListFrame
+			Instance.new("UICorner", fb).CornerRadius = UDim.new(0, 4)
+			table.insert(fileEntries, { name = disp, button = fb })
+
+			fb.MouseButton1Click:Connect(function()
+				if enforceTrialOrKick() or isFetchingMap then return end
+				isFetchingMap = true
+				if infoLabel then
+					infoLabel.Text = "Mengunduh [" .. disp .. "] (" .. mapInfo.file .. ")..."
+					infoLabel.TextColor3 = Color3.fromRGB(0, 212, 255)
 				end
-			end
-		end
-		table.sort(ghNames)
-
-		for _, mapName in ipairs(ghNames) do
-			local rawUrl = rawMapRegistry[mapName]
-			local gb = Instance.new("TextButton")
-			gb.Size = UDim2.new(1, 0, 0, 22)
-			gb.BackgroundColor3 = Color3.fromRGB(29, 53, 87)
-			gb.Text = "🐙 " .. mapName
-			gb.TextColor3 = Color3.fromRGB(220, 245, 255)
-			gb.Font = Enum.Font.GothamBold
-			gb.TextSize = 8
-			gb.TextXAlignment = Enum.TextXAlignment.Left
-			gb.Parent = fileListFrame
-			Instance.new("UICorner", gb).CornerRadius = UDim.new(0, 4)
-
-			gb.MouseButton1Click:Connect(function()
-				loadGitHubRawMap(rawUrl, mapName)
+				task.spawn(function()
+					local ok, contentOrErr = fetchReleaseJson(mapInfo)
+					if ok then
+						if infoLabel then
+							infoLabel.Text = "Memproses [" .. disp .. "]..."
+							infoLabel.TextColor3 = Color3.fromRGB(0, 212, 255)
+						end
+						task.wait()
+						if parseJSONString(contentOrErr, disp) then
+							inputBox.Text = tostring(disp)
+						elseif infoLabel then
+							infoLabel.Text = "Format JSON tidak valid!"
+							infoLabel.TextColor3 = Color3.fromRGB(255, 75, 75)
+						end
+					elseif infoLabel then
+						infoLabel.Text = tostring(contentOrErr)
+						infoLabel.TextColor3 = Color3.fromRGB(255, 75, 75)
+					end
+					isFetchingMap = false
+				end)
 			end)
 		end
 
-		local localCnt = 0
 		if listfiles and isfolder and isfolder(FOLDER_NAME) then
 			local files = listfiles(FOLDER_NAME)
 			for _, path in ipairs(files) do
 				local fileName = path:match("[^/\\]+$") or path
 				if fileName:match("%.json$") then
-					localCnt = localCnt + 1
 					local disp = fileName:sub(1, -6)
-
 					local fb = Instance.new("TextButton")
 					fb.Size = UDim2.new(1, 0, 0, 22)
-					fb.BackgroundColor3 = Color3.fromRGB(38, 38, 50)
+					fb.BackgroundColor3 = Color3.fromRGB(32, 42, 38)
 					fb.Text = "📄 " .. disp
-					fb.TextColor3 = Color3.fromRGB(220, 220, 220)
+					fb.TextColor3 = Color3.fromRGB(190, 255, 215)
 					fb.Font = Enum.Font.Gotham
 					fb.TextSize = 8
 					fb.TextXAlignment = Enum.TextXAlignment.Left
 					fb.Parent = fileListFrame
 					Instance.new("UICorner", fb).CornerRadius = UDim.new(0, 4)
+					table.insert(fileEntries, { name = disp, button = fb })
 
 					fb.MouseButton1Click:Connect(function()
 						loadFileByPath(path, disp)
@@ -1392,16 +1550,31 @@ local function startMotionCoreV3()
 			end
 		end
 
-		if #ghNames == 0 and localCnt == 0 then
-			local emp = Instance.new("TextLabel")
-			emp.Size = UDim2.new(1, 0, 0, 22)
-			emp.BackgroundTransparency = 1
-			emp.Text = "Belum ada map GitHub atau file .json lokal"
-			emp.TextColor3 = Color3.fromRGB(150, 150, 150)
-			emp.Font = Enum.Font.Gotham
-			emp.TextSize = 8
-			emp.Parent = fileListFrame
+		fileListFrame.CanvasPosition = Vector2.zero
+		applySearchFilter()
+	end
+
+	local function refreshFileListUI(showFeedback)
+		if isRefreshingList then return end
+		isRefreshingList = true
+		if showFeedback and infoLabel then
+			infoLabel.Text = "Mengambil maps_vip.json..."
+			infoLabel.TextColor3 = Color3.fromRGB(0, 212, 255)
 		end
+		task.spawn(function()
+			local maps, fromIndex, detail = fetchReleaseAssetList()
+			renderMapButtons(maps)
+			if infoLabel then
+				if fromIndex then
+					infoLabel.Text = tostring(#maps) .. " map dimuat dari maps_vip.json"
+					infoLabel.TextColor3 = Color3.fromRGB(112, 224, 0)
+				else
+					infoLabel.Text = "Fallback (" .. tostring(#maps) .. ") | " .. tostring(detail)
+					infoLabel.TextColor3 = Color3.fromRGB(255, 183, 3)
+				end
+			end
+			isRefreshingList = false
+		end)
 	end
 
 	local function setupCharacter(newChar)
@@ -1840,11 +2013,7 @@ local function startMotionCoreV3()
 
 	btnRefreshFiles.MouseButton1Click:Connect(function()
 		if enforceTrialOrKick() then return end
-		refreshFileListUI()
-		if infoLabel then
-			infoLabel.Text = "Daftar file diperbarui."
-			infoLabel.TextColor3 = Color3.fromRGB(112, 224, 0)
-		end
+		refreshFileListUI(true)
 	end)
 
 	btnSaveFile.MouseButton1Click:Connect(function()
@@ -1854,7 +2023,7 @@ local function startMotionCoreV3()
 		local encoded = serializeSlots(recordingSlots)
 		if writefile then
 			pcall(writefile, FOLDER_NAME .. "/" .. name .. ".json", encoded)
-			refreshFileListUI()
+			refreshFileListUI(false)
 			if infoLabel then
 				infoLabel.Text = "Tersimpan: [" .. name .. ".json]"
 				infoLabel.TextColor3 = Color3.fromRGB(0, 255, 127)
@@ -1864,21 +2033,10 @@ local function startMotionCoreV3()
 
 	btnLoadFile.MouseButton1Click:Connect(function()
 		if enforceTrialOrKick() then return end
-		local rawInput = inputBox.Text
-		if rawInput == "" then return end
-
-		if rawInput:match("^https?://") then
-			loadGitHubRawMap(rawInput, "GitHub Raw")
-			return
-		end
-
-		if rawMapRegistry[rawInput] then
-			loadGitHubRawMap(rawMapRegistry[rawInput], rawInput)
-			return
-		end
-
-		local filePath = FOLDER_NAME .. "/" .. rawInput .. ".json"
-		loadFileByPath(filePath, rawInput)
+		local name = inputBox.Text
+		if name == "" then return end
+		local filePath = FOLDER_NAME .. "/" .. name .. ".json"
+		loadFileByPath(filePath, name)
 	end)
 
 	btnShare.MouseButton1Click:Connect(function()
@@ -1967,7 +2125,7 @@ local function startMotionCoreV3()
 
 	table.insert(recordingSlots, {})
 	updateSlotUI()
-	refreshFileListUI()
+	refreshFileListUI(true)
 end
 
 showKeyInputGate(startMotionCoreV3)
